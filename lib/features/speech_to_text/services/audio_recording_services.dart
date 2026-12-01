@@ -13,16 +13,11 @@ class AudioRecordingService {
   AudioPlayer get player => _player;
 
   Future<bool> startRecording() async {
-    final hasPermission = await _recorder.hasPermission();
+    if (!await _recorder.hasPermission()) return false;
 
-    if (!hasPermission) return false;
-
-    // Stop any previous playback.
-    await _player.stop();
-    _loadedAudioPath = null;
+    await stopPlayback();
 
     final directory = await getTemporaryDirectory();
-
     final path =
         '${directory.path}/nepali_sathi_${DateTime.now().millisecondsSinceEpoch}.m4a';
 
@@ -38,22 +33,23 @@ class AudioRecordingService {
     return true;
   }
 
-  Future<String?> stopRecording() async {
-    return await _recorder.stop();
+  Future<String?> stopRecording() {
+    return _recorder.stop();
+  }
+
+  Future<void> preparePlayback(String audioPath) async {
+    await _player.stop();
+    await _player.setFilePath(audioPath);
+    _loadedAudioPath = audioPath;
   }
 
   Future<void> togglePlayback(String audioPath) async {
-    // Load the audio file if it isn't already loaded.
     if (_loadedAudioPath != audioPath) {
-      await _player.setFilePath(audioPath);
-      _loadedAudioPath = audioPath;
+      await preparePlayback(audioPath);
     }
 
-    // Replay if playback has completed.
     if (_player.processingState == ProcessingState.completed) {
       await _player.seek(Duration.zero);
-      unawaited(_player.play());
-      return;
     }
 
     if (_player.playing) {

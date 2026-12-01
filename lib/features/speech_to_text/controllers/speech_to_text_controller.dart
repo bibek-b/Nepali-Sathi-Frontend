@@ -201,32 +201,39 @@ class SpeechToTextController extends ChangeNotifier {
     }
   }
 
-  Future<void> stopRecording() async {
-    if (!_isRecording) return;
+ Future<void> stopRecording() async {
+  if (!_isRecording) return;
 
-    _stopTimer();
+  _stopTimer();
 
-    try {
-      final path = await _audioService.stopRecording();
+  try {
+    final path = await _audioService.stopRecording();
+    if (_disposed) return;
+
+    if (path == null) {
+      _isRecording = false;
+      _errorMessage = 'रेकर्डिङ सुरक्षित गर्न सकिएन।';
+      _announceStatus(_errorMessage!);
+    } else {
+      await _audioService.preparePlayback(path);
       if (_disposed) return;
 
       _isRecording = false;
-      if (path == null) {
-        _errorMessage = 'रेकर्डिङ सुरक्षित गर्न सकिएन।';
-        _announceStatus(_errorMessage!);
-      } else {
-        _audioPath = path;
-        _errorMessage = null;
-        _announceStatus('रेकर्डिङ रोकियो। अब सुन्नुहोस् वा पठाउनुहोस्।');
-      }
-      _notify();
-    } catch (_) {
-      _isRecording = false;
-      _errorMessage = 'रेकर्डिङ रोक्न सकिएन। फेरि प्रयास गर्नुहोस्।';
-      _announceStatus(_errorMessage!);
-      _notify();
+      _audioPath = path;
+      _errorMessage = null;
+      _announceStatus('रेकर्डिङ रोकियो। अब सुन्नुहोस् वा पठाउनुहोस्।');
     }
+
+    _notify();
+  } catch (_) {
+    if (_disposed) return;
+
+    _isRecording = false;
+    _errorMessage = 'रेकर्डिङ रोक्न सकिएन। फेरि प्रयास गर्नुहोस्।';
+    _announceStatus(_errorMessage!);
+    _notify();
   }
+}
 
   void _startTimer() {
     _recordingTimer?.cancel();
@@ -309,7 +316,7 @@ class SpeechToTextController extends ChangeNotifier {
         _announceStatus(_errorMessage!);
       } else {
         _announceStatus(
-          'तपाईंको लेखाइ तयार भयो। अब सुन्न वा कपी गर्न सक्नुहुन्छ।',
+          'तपाईंको लेखाइ तयार भयो। अब सुन्न वा कपी वा शेयर गर्न सक्नुहुन्छ।',
         );
       }
     } on ApiException catch (error) {
