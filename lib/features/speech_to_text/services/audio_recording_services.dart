@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
@@ -17,19 +18,33 @@ class AudioRecordingService {
 
     await stopPlayback();
 
-    final directory = await getTemporaryDirectory();
-    final path =
-        '${directory.path}/nepali_sathi_${DateTime.now().millisecondsSinceEpoch}.m4a';
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
 
-    await _recorder.start(
-      const RecordConfig(
+    late final String path;
+    late final RecordConfig config;
+
+    if (kIsWeb) {
+      // Browser recording uses a Blob URL instead of a file path.
+      path = 'nepali_sathi_$timestamp.wav';
+
+      config = const RecordConfig(
+        encoder: AudioEncoder.wav,
+        sampleRate: 16000,
+        numChannels: 1,
+      );
+    } else {
+      final directory = await getTemporaryDirectory();
+
+      path = '${directory.path}/nepali_sathi_$timestamp.m4a';
+
+      config = const RecordConfig(
         encoder: AudioEncoder.aacLc,
         sampleRate: 16000,
         numChannels: 1,
-      ),
-      path: path,
-    );
+      );
+    }
 
+    await _recorder.start(config, path: path);
     return true;
   }
 
@@ -39,7 +54,13 @@ class AudioRecordingService {
 
   Future<void> preparePlayback(String audioPath) async {
     await _player.stop();
-    await _player.setFilePath(audioPath);
+
+    if (kIsWeb) {
+      await _player.setUrl(audioPath);
+    } else {
+      await _player.setFilePath(audioPath);
+    }
+
     _loadedAudioPath = audioPath;
   }
 

@@ -192,7 +192,10 @@ class SpeechToTextController extends ChangeNotifier {
       _isRecording = true;
       _startTimer();
       _notify();
-    } catch (_) {
+    } catch (e, stackTrace) {
+      debugPrint('Recording error: $e');
+      debugPrintStack(stackTrace: stackTrace);
+
       _isRecording = false;
       _stopTimer();
       _errorMessage = 'रेकर्डिङ सुरु गर्न सकिएन। फेरि प्रयास गर्नुहोस्।';
@@ -201,39 +204,39 @@ class SpeechToTextController extends ChangeNotifier {
     }
   }
 
- Future<void> stopRecording() async {
-  if (!_isRecording) return;
+  Future<void> stopRecording() async {
+    if (!_isRecording) return;
 
-  _stopTimer();
+    _stopTimer();
 
-  try {
-    final path = await _audioService.stopRecording();
-    if (_disposed) return;
+    try {
+      final path = await _audioService.stopRecording();
+      if (_disposed) return;
 
-    if (path == null) {
-      _isRecording = false;
-      _errorMessage = 'रेकर्डिङ सुरक्षित गर्न सकिएन।';
-      _announceStatus(_errorMessage!);
-    } else {
-      await _audioService.preparePlayback(path);
+      if (path == null) {
+        _isRecording = false;
+        _errorMessage = 'रेकर्डिङ सुरक्षित गर्न सकिएन।';
+        _announceStatus(_errorMessage!);
+      } else {
+        await _audioService.preparePlayback(path);
+        if (_disposed) return;
+
+        _isRecording = false;
+        _audioPath = path;
+        _errorMessage = null;
+        _announceStatus('रेकर्डिङ रोकियो। अब सुन्नुहोस् वा पठाउनुहोस्।');
+      }
+
+      _notify();
+    } catch (_) {
       if (_disposed) return;
 
       _isRecording = false;
-      _audioPath = path;
-      _errorMessage = null;
-      _announceStatus('रेकर्डिङ रोकियो। अब सुन्नुहोस् वा पठाउनुहोस्।');
+      _errorMessage = 'रेकर्डिङ रोक्न सकिएन। फेरि प्रयास गर्नुहोस्।';
+      _announceStatus(_errorMessage!);
+      _notify();
     }
-
-    _notify();
-  } catch (_) {
-    if (_disposed) return;
-
-    _isRecording = false;
-    _errorMessage = 'रेकर्डिङ रोक्न सकिएन। फेरि प्रयास गर्नुहोस्।';
-    _announceStatus(_errorMessage!);
-    _notify();
   }
-}
 
   void _startTimer() {
     _recordingTimer?.cancel();
