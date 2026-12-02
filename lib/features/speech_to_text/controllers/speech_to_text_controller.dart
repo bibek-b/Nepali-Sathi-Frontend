@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -178,7 +177,7 @@ class SpeechToTextController extends ChangeNotifier {
 
       if (previousPath != null) {
         try {
-          await _deleteFile(previousPath);
+          await _audioService.deleteRecording(previousPath);
         } catch (_) {
           // A stale temporary file must not prevent a new recording.
         }
@@ -274,20 +273,13 @@ class SpeechToTextController extends ChangeNotifier {
     try {
       await _audioService.stopPlayback();
       await _speechFeedbackService.stop();
-      if (path != null) await _deleteFile(path);
+      if (path != null) await _audioService.deleteRecording(path);
 
       _clearCurrentSession();
       _notify();
     } catch (_) {
       _errorMessage = 'रेकर्डिङ हटाउन सकिएन।';
       _notify();
-    }
-  }
-
-  Future<void> _deleteFile(String path) async {
-    final file = File(path);
-    if (await file.exists()) {
-      await file.delete();
     }
   }
 
@@ -421,7 +413,9 @@ class SpeechToTextController extends ChangeNotifier {
       await _speechFeedbackService.stop();
 
       final path = _audioPath;
-      if (path != null) await _deleteFile(path);
+      if (path != null) {
+        await _audioService.deleteRecording(path);
+      }
 
       _clearCurrentSession();
       _notify();

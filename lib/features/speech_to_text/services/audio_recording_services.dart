@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
+import '../utils/recording_file_handler.dart' as recording_files;
 
 class AudioRecordingService {
   final AudioRecorder _recorder = AudioRecorder();
@@ -24,8 +26,7 @@ class AudioRecordingService {
     late final RecordConfig config;
 
     if (kIsWeb) {
-      // Browser recording uses a Blob URL instead of a file path.
-      path = 'nepali_sathi_$timestamp.wav';
+      path = '';
 
       config = const RecordConfig(
         encoder: AudioEncoder.wav,
@@ -89,4 +90,12 @@ class AudioRecordingService {
     await _recorder.dispose();
     await _player.dispose();
   }
+
+  Future<Uint8List> readRecordingBytes(String path) {
+  return recording_files.readRecordingBytes(path);
+}
+
+Future<void> deleteRecording(String path) {
+  return recording_files.deleteRecording(path);
+}
 }
