@@ -318,7 +318,9 @@ class SpeechToTextController extends ChangeNotifier {
       if (_disposed) return;
       _errorMessage = _friendlyError(error);
       _announceStatus(_errorMessage!);
-    } catch (_) {
+    } catch (e, stackTrace) {
+       debugPrint('handle submit: $e');
+  debugPrintStack(stackTrace: stackTrace);
       if (_disposed) return;
       _errorMessage = 'केही समस्या आयो। कृपया फेरि प्रयास गर्नुहोस्।';
       _announceStatus(_errorMessage!);
